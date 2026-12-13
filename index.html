@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RacePace: A Hub for High School Cross Country Courses</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
   :root {
     --ground: #eef2ea;
@@ -14,6 +15,7 @@
     --line: #cdd6c8;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     background: var(--ground);
@@ -23,90 +25,132 @@
   }
   header { background: var(--pine); color: #fff; padding: 2.5rem 1.25rem 2rem; }
   header div, main { max-width: 52rem; margin: 0 auto; }
+  main { padding: 0 1.25rem; }
   h1 { margin: 0 0 .4rem; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; }
+  h1 a { color: inherit; text-decoration: none; }
   header p { margin: 0; max-width: 34rem; color: #dfeadf; }
+  a:focus-visible, input:focus, select:focus { outline: 3px solid var(--flag); }
+
+  /* Search page */
   .controls { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0 1rem; }
   .controls input, .controls select {
     font: inherit; padding: .6rem .8rem; border: 2px solid var(--line);
     border-radius: 6px; background: #fff; color: var(--ink);
   }
   .controls input { flex: 1 1 14rem; }
-  .controls input:focus, .controls select:focus { outline: 3px solid var(--flag); border-color: var(--pine); }
   #count { margin: 0 0 1rem; color: var(--mud); font-weight: bold; }
   #list { display: grid; gap: 1rem; padding: 0; list-style: none; margin: 0 0 3rem; }
-  .course { background: #fff; border-left: 8px solid var(--flag); border-radius: 4px; padding: 1rem 1.25rem; }
+  .course { position: relative; background: #fff; border-left: 8px solid var(--flag); border-radius: 4px; padding: 1rem 1.25rem; }
+  .course:hover { border-left-color: var(--pine); }
   .course h2 { margin: 0; font-size: 1.25rem; }
+  .course h2 a { color: var(--ink); text-decoration: none; }
+  .course h2 a::after { content: ""; position: absolute; inset: 0; } /* makes the whole card clickable */
   .where { margin: 0 0 .6rem; color: var(--mud); }
   .facts { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin: .6rem 0; font-size: .95rem; }
   .hills { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: .35rem; }
   .hills i { width: 10px; height: 14px; background: var(--line); border-radius: 2px; }
   .hills i.on { background: var(--pine); }
   .empty { padding: 1.5rem; background: #fff; border-radius: 4px; }
+
+  /* Course page */
+  .back { display: inline-block; margin: 1.5rem 0 .5rem; color: var(--pine); font-weight: bold; }
+  #detail h2 { margin: .25rem 0 0; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+  #detail .facts { font-size: 1.05rem; }
+  #detail .long { max-width: 40rem; margin: 1rem 0 1.5rem; }
+  #map { height: 22rem; border: 2px solid var(--line); border-radius: 4px; margin-bottom: 3rem; }
+  .nomap { padding: 1.5rem; background: #fff; border-radius: 4px; margin-bottom: 3rem; }
 </style>
 </head>
 <body>
 
 <header>
   <div>
-    <h1>RacePace</h1>
+    <h1><a href="#">RacePace</a></h1>
     <p>Look up local high school cross country courses before race day, so you know what to expect to race your best.</p>
   </div>
 </header>
 
 <main>
-  <div class="controls">
-    <input id="search" type="search" placeholder="Search by course or city" aria-label="Search courses">
-    <select id="terrain" aria-label="Filter by terrain">
-      <option value="">All terrain</option>
-      <option>Grass</option>
-      <option>Dirt trail</option>
-      <option>Mixed</option>
-    </select>
-  </div>
+  <!-- SEARCH PAGE -->
+  <section id="listView">
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search by course or city" aria-label="Search courses">
+      <select id="terrain" aria-label="Filter by terrain">
+        <option value="">All terrain</option>
+        <option>Grass</option>
+        <option>Dirt trail</option>
+        <option>Mixed</option>
+      </select>
+    </div>
+    <p id="count"></p>
+    <ul id="list"></ul>
+  </section>
 
-  <p id="count"></p>
-  <ul id="list"></ul>
+  <!-- COURSE PAGE -->
+  <section id="detail" hidden></section>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
   // ------------------------------------------------------------
   // YOUR COURSES LIVE HERE.
-  // These are placeholders. Replace them with real courses.
   // To add a course, copy one block (from { to }), add a comma
   // after the one above it, and change the details.
-  // hills: 1 = flat, 5 = very hilly
+  //
+  // id:          the course's web address. Lowercase, no spaces, use
+  //              dashes, and it must be different for every course.
+  // hills:       1 = flat, 5 = very hilly
+  // notes:       the short summary shown on the search page
+  // description: the longer write-up shown on the course's own page
+  // route:       OPTIONAL. The path of the course on the map, as a list
+  //              of [latitude, longitude] pairs in running order. The
+  //              first pair is the start. To add one, put this line
+  //              after "description" (with a comma at the end of the
+  //              description line):
+  //              route: [[33.1234, -117.1234], [33.1240, -117.1250]],
+  //              Until a course has a route, its page says the map is
+  //              coming soon.
   // ------------------------------------------------------------
   const courses = [
     {
+      id: "central-park-course",
       name: "Central Park Course",
       city: "Huntington Beach, CA",
       distance: "3 Mile",
       terrain: "Mixed",
       hills: 4,
-      notes: "Endurance course featuring long stretches of thick grass, fast loops on cement, and a hill smack-in-the-middle that truly tests your grit."
+      notes: "Endurance course featuring long stretches of thick grass, fast loops on cement, and a hill smack-in-the-middle that truly tests your grit.",
+      description: "Endurance course featuring long stretches of thick grass, fast loops on cement, and a hill smack-in-the-middle that truly tests your grit."
     },
     {
+      id: "woodbridge-xc-invitational",
       name: "Woodbridge XC Invitational",
       city: "Irvine, CA",
       distance: "3 Mile",
       terrain: "Grass",
       hills: 1,
-      notes: "Fast course. Get out hard, and don't look back. Almost no hills, just raw speed around loops of artificial grass with an exciting atmosphere around it."
+      notes: "Fast course. Get out hard, and don't look back. Almost no hills, just raw speed around loops of artificial grass with an exciting atmosphere around it.",
+      description: "Fast course. Get out hard, and don't look back. Almost no hills, just raw speed around loops of artificial grass with an exciting atmosphere around it."
     },
     {
+      id: "orange-county-championships",
       name: "Orange County Championships",
       city: "Irvine, CA",
       distance: "3 Mile",
       terrain: "Dirt trail",
       hills: 1,
-      notes: "A dusty, windy, and remote race that is fast and competitive. A large downhill that happens twice and a tiny bump on the second mile."
+      notes: "A dusty, windy, and remote race that is fast and competitive. A large downhill that happens twice and a tiny bump on the second mile.",
+      description: "A dusty, windy, and remote race that is fast and competitive. A large downhill that happens twice and a tiny bump on the second mile."
     }
   ];
 
+  const listView = document.getElementById("listView");
+  const detail = document.getElementById("detail");
   const list = document.getElementById("list");
   const count = document.getElementById("count");
   const search = document.getElementById("search");
   const terrain = document.getElementById("terrain");
+  let map = null;
 
   // Builds the little five-bar hill meter
   function hillMeter(level) {
@@ -117,7 +161,13 @@
     return '<span class="hills" role="img" aria-label="Hilliness ' + level + ' out of 5">' + bars + "</span>";
   }
 
-  function show() {
+  // Search page: the list of courses
+  function showList() {
+    if (map) { map.remove(); map = null; }
+    detail.hidden = true;
+    listView.hidden = false;
+    document.title = "RacePace: A Hub for High School Cross Country Courses";
+
     const text = search.value.toLowerCase();
     const kind = terrain.value;
 
@@ -136,7 +186,7 @@
 
     list.innerHTML = matches.map(function (c) {
       return '<li class="course">' +
-        "<h2>" + c.name + "</h2>" +
+        '<h2><a href="#' + c.id + '">' + c.name + "</a></h2>" +
         '<p class="where">' + c.city + "</p>" +
         '<div class="facts">' +
           "<span>Distance: " + c.distance + "</span>" +
@@ -148,9 +198,58 @@
     }).join("");
   }
 
-  search.addEventListener("input", show);
-  terrain.addEventListener("change", show);
-  show();
+  // Course page: one course with its long description and map
+  function showCourse(c) {
+    if (map) { map.remove(); map = null; }
+    listView.hidden = true;
+    detail.hidden = false;
+    document.title = c.name + " | RacePace";
+    window.scrollTo(0, 0);
+
+    const hasRoute = c.route && c.route.length > 1;
+
+    detail.innerHTML =
+      '<a class="back" href="#">&larr; All courses</a>' +
+      "<h2>" + c.name + "</h2>" +
+      '<p class="where">' + c.city + "</p>" +
+      '<div class="facts">' +
+        "<span>Distance: " + c.distance + "</span>" +
+        "<span>Terrain: " + c.terrain + "</span>" +
+        "<span>Hills:" + hillMeter(c.hills) + "</span>" +
+      "</div>" +
+      '<p class="long">' + c.description + "</p>" +
+      (hasRoute
+        ? '<div id="map" aria-label="Map of the ' + c.name + ' route"></div>'
+        : '<p class="nomap">The map for this course is coming soon.</p>');
+
+    if (hasRoute) {
+      map = L.map("map");
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      const line = L.polyline(c.route, { color: "#2f5d46", weight: 5 }).addTo(map);
+      L.circleMarker(c.route[0], {
+        radius: 9, color: "#1f2a24", weight: 2, fillColor: "#f2c230", fillOpacity: 1
+      }).addTo(map).bindTooltip("Start", { permanent: true, direction: "top" });
+
+      map.fitBounds(line.getBounds(), { padding: [30, 30] });
+    }
+  }
+
+  // Decides which page to show based on the end of the web address
+  // (for example, ...#central-park-course shows that course's page)
+  function route() {
+    const id = location.hash.slice(1);
+    const course = courses.find(function (c) { return c.id === id; });
+    if (course) { showCourse(course); } else { showList(); }
+  }
+
+  search.addEventListener("input", showList);
+  terrain.addEventListener("change", showList);
+  window.addEventListener("hashchange", route);
+  route();
 </script>
 
 </body>
