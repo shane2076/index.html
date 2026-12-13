@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Check: High School Cross Country Courses</title>
+<style>
+  :root {
+    --ground: #eef2ea;
+    --ink: #1f2a24;
+    --pine: #2f5d46;
+    --mud: #7a5c3e;
+    --flag: #f2c230;
+    --line: #cdd6c8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  header { background: var(--pine); color: #fff; padding: 2.5rem 1.25rem 2rem; }
+  header div, main { max-width: 52rem; margin: 0 auto; }
+  h1 { margin: 0 0 .4rem; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; }
+  header p { margin: 0; max-width: 34rem; color: #dfeadf; }
+  .controls { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0 1rem; }
+  .controls input, .controls select {
+    font: inherit; padding: .6rem .8rem; border: 2px solid var(--line);
+    border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .controls input { flex: 1 1 14rem; }
+  .controls input:focus, .controls select:focus { outline: 3px solid var(--flag); border-color: var(--pine); }
+  #count { margin: 0 0 1rem; color: var(--mud); font-weight: bold; }
+  #list { display: grid; gap: 1rem; padding: 0; list-style: none; margin: 0 0 3rem; }
+  .course { background: #fff; border-left: 8px solid var(--flag); border-radius: 4px; padding: 1rem 1.25rem; }
+  .course h2 { margin: 0; font-size: 1.25rem; }
+  .where { margin: 0 0 .6rem; color: var(--mud); }
+  .facts { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin: .6rem 0; font-size: .95rem; }
+  .hills { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: .35rem; }
+  .hills i { width: 10px; height: 14px; background: var(--line); border-radius: 2px; }
+  .hills i.on { background: var(--pine); }
+  .empty { padding: 1.5rem; background: #fff; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Course Check</h1>
+    <p>Look up local high school cross country courses before race day, so you know what the hills and mud are like.</p>
+  </div>
+</header>
+
+<main>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Search by course or city" aria-label="Search courses">
+    <select id="terrain" aria-label="Filter by terrain">
+      <option value="">All terrain</option>
+      <option>Grass</option>
+      <option>Dirt trail</option>
+      <option>Mixed</option>
+    </select>
+  </div>
+
+  <p id="count"></p>
+  <ul id="list"></ul>
+</main>
+
+<script>
+  // ------------------------------------------------------------
+  // YOUR COURSES LIVE HERE.
+  // These are placeholders. Replace them with real courses.
+  // To add a course, copy one block (from { to }), add a comma
+  // after the one above it, and change the details.
+  // hills: 1 = flat, 5 = very hilly
+  // ------------------------------------------------------------
+  const courses = [
+    {
+      name: "Sample Park Course",
+      city: "Your City",
+      distance: "5K",
+      terrain: "Grass",
+      hills: 2,
+      notes: "Replace this with a short description, like where the start line is and any tricky turns."
+    },
+    {
+      name: "Sample Ridge Trail",
+      city: "Your City",
+      distance: "5K",
+      terrain: "Dirt trail",
+      hills: 5,
+      notes: "Narrow in the first half mile, so get out fast. Big climb at mile 2."
+    },
+    {
+      name: "Sample Fairgrounds Loop",
+      city: "Nearby Town",
+      distance: "3 miles",
+      terrain: "Mixed",
+      hills: 3,
+      notes: "Two laps. Gets muddy after rain."
+    }
+  ];
+
+  const list = document.getElementById("list");
+  const count = document.getElementById("count");
+  const search = document.getElementById("search");
+  const terrain = document.getElementById("terrain");
+
+  // Builds the little five-bar hill meter
+  function hillMeter(level) {
+    let bars = "";
+    for (let i = 1; i <= 5; i++) {
+      bars += '<i class="' + (i <= level ? "on" : "") + '"></i>';
+    }
+    return '<span class="hills" role="img" aria-label="Hilliness ' + level + ' out of 5">' + bars + "</span>";
+  }
+
+  function show() {
+    const text = search.value.toLowerCase();
+    const kind = terrain.value;
+
+    const matches = courses.filter(function (c) {
+      const inText = (c.name + " " + c.city).toLowerCase().includes(text);
+      const inKind = kind === "" || c.terrain === kind;
+      return inText && inKind;
+    });
+
+    count.textContent = matches.length + (matches.length === 1 ? " course" : " courses");
+
+    if (matches.length === 0) {
+      list.innerHTML = '<li class="empty">No courses match. Try a different search or clear the filter.</li>';
+      return;
+    }
+
+    list.innerHTML = matches.map(function (c) {
+      return '<li class="course">' +
+        "<h2>" + c.name + "</h2>" +
+        '<p class="where">' + c.city + "</p>" +
+        '<div class="facts">' +
+          "<span>Distance: " + c.distance + "</span>" +
+          "<span>Terrain: " + c.terrain + "</span>" +
+          "<span>Hills:" + hillMeter(c.hills) + "</span>" +
+        "</div>" +
+        "<p>" + c.notes + "</p>" +
+      "</li>";
+    }).join("");
+  }
+
+  search.addEventListener("input", show);
+  terrain.addEventListener("change", show);
+  show();
+</script>
+
+</body>
+</html>
