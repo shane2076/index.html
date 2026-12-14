@@ -80,6 +80,8 @@
         <option>Grass</option>
         <option>Dirt trail</option>
         <option>Mixed</option>
+        <option>Artificial Grass</option>
+        <option>Road/Concrete</option>
       </select>
     </div>
     <p id="count"></p>
@@ -121,13 +123,59 @@
       hills: 4,
       notes: "Endurance course featuring long stretches of thick grass, fast loops on cement, and a hill smack-in-the-middle that truly tests your grit.",
       description: "Endurance course featuring long stretches of thick grass, fast loops on cement, and a hill smack-in-the-middle that truly tests your grit."
+            route: [
+        [33.69995388159417, -118.00970475489238]
+        [33.70105875412494, -118.00966022453223]
+        [33.702048115101576, -118.01002956468781]
+        [33.703327294013235, -118.01048010728123]
+        [33.703850291837746, -118.01057178746106]
+        [33.70400936970601, -118.01037794936703]
+        [33.70383285862881, -118.0098331071567]
+        [33.70314866391002, -118.00964493578644]
+        [33.702708179542626, -118.00845433123946]
+        [33.70253480457569, -118.00802698868502]
+        [33.70191812141016, -118.00811571159278]
+        [33.70135381673471, -118.0091031120168]
+        [33.700128090063224, -118.00849723741428]
+        [33.698547910465884, -118.00927467803614]
+        [33.69755269916862, -118.01009420654032]
+        [33.69738330035387, -118.01209976085282]
+        [33.69766207621556, -118.0127409195428]
+        [33.69729915218117, -118.01291863800932]
+        [33.69563909122197, -118.01329830927871]
+        [33.695773510306765, -118.0144130887506]
+        [33.69726554802636, -118.01463119777769]
+        [33.69733947714959, -118.01295095045778]
+        [33.6977581948218, -118.01287720001052]
+        [33.69805452930726, -118.014376287447]
+        [33.69892576441773, -118.01444269505991]
+        [33.69897251336903, -118.01329844080657]
+        [33.698072895886476, -118.0132435118225]
+        [33.69740692533278, -118.01216971262117]
+        [33.69745565506054, -118.01017179531927]
+        [33.698131202109856, -118.00936080645336]
+        [33.69973504542645, -118.00864696218599]
+        [33.70034037044018, -118.0084989051645]
+        [33.701255388492456, -118.00908690308407]
+        [33.702100011925275, -118.00797436026609]
+        [33.70258214739179, -118.0081224172962]
+        [33.70262085889331, -118.00953107414963]
+        [33.70317337552307, -118.0099837056417]
+        [33.703842021491305, -118.01015714387167]
+        [33.70396871171555, -118.01029674050007]
+        [33.70383146396417, -118.01055901295338]
+        [33.70288480042434, -118.01025020829059]
+        [33.70224066894855, -118.00999560095478]
+        [33.7013114339311, -118.00969528794008]
+        [33.69991756257439, -118.00984281012745]
+      ]
     },
     {
       id: "woodbridge-xc-invitational",
       name: "Woodbridge XC Invitational",
       city: "Irvine, CA",
       distance: "3 Mile",
-      terrain: "Grass",
+      terrain: "Artificial Grass",
       hills: 1,
       notes: "Fast course. Get out hard, and don't look back. Almost no hills, just raw speed around loops of artificial grass with an exciting atmosphere around it.",
       description: "Fast course. Get out hard, and don't look back. Almost no hills, just raw speed around loops of artificial grass with an exciting atmosphere around it."
@@ -141,8 +189,10 @@
       hills: 1,
       notes: "A dusty, windy, and remote race that is fast and competitive. A large downhill that happens twice and a tiny bump on the second mile.",
       description: "A dusty, windy, and remote race that is fast and competitive. A large downhill that happens twice and a tiny bump on the second mile."
+
     }
-  ];
+    ]
+
 
   const listView = document.getElementById("listView");
   const detail = document.getElementById("detail");
